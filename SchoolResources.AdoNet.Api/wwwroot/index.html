@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" ng-app="schoolResources">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#271938">
+    <title>Study Shelf · School Resources</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="vendor/angular.min.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body ng-controller="MaterialsPageController as page">
+    <noscript>This app requires JavaScript. Enable it and reload the page.</noscript>
+    <p class="startup-message" ng-if="false">
+        Study Shelf couldn’t start. Check that the frontend files, including the vendor folder, are in wwwroot.
+    </p>
+    <header class="site-header" ng-cloak>
+        <div class="shell header-inner">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Study Shelf</div>
+            <div class="account-actions" ng-if="page.session.token">
+                <span class="role-label" ng-bind="page.session.role"></span>
+                <button class="button button-quiet" type="button" ng-click="page.logout()" ng-disabled="page.saving">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell" ng-cloak>
+        <section class="auth" ng-if="!page.session.token" aria-labelledby="cover-title">
+            <div class="cover">
+                <div class="cover-copy">
+                    <h1 id="cover-title">Your study<br><em>shelf.</em></h1>
+                    <p>Class notes and resources,<br> organized by subject.</p>
+                </div>
+                <div class="book-art" aria-hidden="true">
+                    <div class="orbit"></div>
+                    <span class="star star-a">✦</span><span class="star star-b">✧</span>
+                    <div class="book book-lilac"></div><div class="book book-coral"></div>
+                    <div class="book book-cream">
+                        <div class="spiral"><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="book-sticker">✦</div>
+                        <div class="book-rule"></div><div class="book-rule short"></div>
+                        <div class="bookmark"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="account-panel">
+                <div class="account-inner">
+                    <div class="mode-switch" aria-label="Account options">
+                        <button type="button" ng-click="page.setMode(false)" ng-disabled="page.authBusy"
+                            ng-class="{current: !page.registering}" ng-attr-aria-pressed="{{!page.registering}}">Sign in</button>
+                        <button type="button" ng-click="page.setMode(true)" ng-disabled="page.authBusy"
+                            ng-class="{current: page.registering}" ng-attr-aria-pressed="{{page.registering}}">Create account</button>
+                    </div>
+                    <h2 ng-bind="page.registering ? 'Create an account' : 'Welcome back.'"></h2>
+                    <p class="auth-caption" ng-bind="page.registering ? 'Choose your account type to get started.' : 'Sign in to open your materials.'"></p>
+                    <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
+                    <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>
+                    <form ng-submit="page.authenticate()" ng-attr-aria-busy="{{!!page.authBusy}}">
+                        <div ng-if="page.registering">
+                            <label class="field">Full name<input ng-model="page.credentials.name" autocomplete="name" maxlength="150" required></label>
+                            <div class="split">
+                                <label class="field">Date of birth<input type="date" ng-model="page.credentials.dateOfBirth" required></label>
+                                <div class="field"><label for="account-type">Account type</label><select id="account-type" ng-model="page.credentials.role" ng-options="role for role in page.roles" required></select></div>
+                            </div>
+                            <label class="field" ng-if="page.credentials.role === 'Teacher'">Teacher enrollment code
+                                <input type="password" ng-model="page.credentials.teacherCode" autocomplete="off" required>
+                            </label>
+                        </div>
+                        <label class="field">Email address
+                            <input type="email" ng-model="page.credentials.email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+                        </label>
+                        <div class="field">
+                            <label for="account-password">Password</label>
+                            <div class="password-field">
+                                <input id="account-password" ng-attr-type="{{page.showPassword ? 'text' : 'password'}}"
+                                    ng-model="page.credentials.password" ng-attr-autocomplete="{{page.registering ? 'new-password' : 'current-password'}}"
+                                    ng-minlength="page.registering ? 8 : 0" maxlength="128" required>
+                                <button class="button button-quiet" type="button" ng-click="page.showPassword = !page.showPassword"
+                                    ng-bind="page.showPassword ? 'Hide' : 'Show'"></button>
+                            </div>
+                            <small ng-if="page.registering">Use at least 8 characters.</small>
+                        </div>
+                        <button class="button button-primary account-submit" type="submit" ng-disabled="page.authBusy">
+                            <span ng-bind="page.authBusy ? 'Please wait…' : (page.registering ? 'Create account' : 'Sign in')"></span>
+                            <span class="button-arrow" aria-hidden="true"></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard" ng-if="page.session.token" aria-labelledby="materials-title">
+            <div class="dashboard-banner">
+                <div>
+                    <h1 id="materials-title">The study <em>shelf.</em></h1>
+                    <p ng-bind="page.canEdit() ? 'Manage the resources your students can access.' : 'Browse class materials shared by your teachers.'"></p>
+                </div>
+                <div class="book-spines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <button class="button button-blush" type="button" ng-if="page.canEdit()" ng-click="page.openEditor()">
+                    <span aria-hidden="true">+</span> Add material
+                </button>
+            </div>
+
+            <div class="dashboard-feedback">
+                <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
+                <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>
+            </div>
+
+            <section class="collection" aria-labelledby="collection-title">
+                <div class="collection-head">
+                    <h2 id="collection-title">Materials</h2>
+                    <p class="result-count" role="status" ng-if="!page.loading && !page.loadFailed"
+                        ng-bind="page.visible.length + ' of ' + page.materials.length + ' shown'"></p>
+                </div>
+
+                <div class="filters">
+                    <label class="field search-field">Search
+                        <input type="search" ng-model="page.query" ng-change="page.applyFilters()" placeholder="Search title, subject, or description">
+                    </label>
+                    <div class="field"><label for="subject-filter">Subject</label>
+                        <select id="subject-filter" ng-model="page.subject" ng-options="subject for subject in page.subjects" ng-change="page.applyFilters()">
+                            <option value="">All subjects</option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="sort-order">Sort by</label>
+                        <select id="sort-order" ng-model="page.sort" ng-change="page.applyFilters()">
+                            <option value="newest">Newest first</option>
+                            <option value="title">Title A–Z</option>
+                            <option value="subject">Subject A–Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="state" ng-if="page.loading" role="status"><h3>Loading materials…</h3></div>
+                <div class="state" ng-if="!page.loading && page.loadFailed">
+                    <h3>Couldn’t load materials</h3>
+                    <button class="button button-secondary" type="button" ng-click="page.load()">Try again</button>
+                </div>
+                <div class="state" ng-if="!page.loading && !page.loadFailed && !page.visible.length">
+                    <span class="state-symbol" aria-hidden="true">✧</span>
+                    <h3 ng-bind="page.materials.length ? 'No matching materials' : 'The shelf is empty'"></h3>
+                    <button class="button button-secondary" type="button" ng-if="page.materials.length" ng-click="page.clearFilters()">Clear filters</button>
+                    <button class="button button-primary" type="button" ng-if="!page.materials.length && page.canEdit()" ng-click="page.openEditor()">Add a material</button>
+                    <p ng-if="!page.materials.length && !page.canEdit()">Materials will appear here when a teacher adds them.</p>
+                </div>
+                <div class="materials-grid" ng-if="!page.loadFailed">
+                    <article class="material-card" ng-repeat="item in page.visible track by item.id">
+                        <span class="subject-tag" ng-bind="item.subject"></span>
+                        <h3 ng-bind="item.title"></h3>
+                        <p ng-bind="item.description"></p>
+                        <div class="card-actions" ng-if="page.canEdit()">
+                            <button class="button button-secondary" type="button" ng-click="page.openEditor(item)"
+                                ng-attr-aria-label="{{'Edit ' + item.title}}">Edit</button>
+                            <button class="button button-quiet" type="button" ng-click="page.openDelete(item)"
+                                ng-attr-aria-label="{{'Delete ' + item.title}}">Delete</button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </section>
+        <dialog class="dialog" shelf-dialog="page.closeDialog()" ng-if="page.editor" aria-labelledby="editor-title">
+            <form ng-submit="page.save()" ng-attr-aria-busy="{{!!page.saving}}">
+                <h2 id="editor-title" ng-bind="page.editor.id ? 'Edit material' : 'Add material'"></h2>
+                <p class="feedback error" role="alert" ng-if="page.dialogError" ng-bind="page.dialogError"></p>
+                <label class="field">Title<input ng-model="page.editor.title" maxlength="150" required autofocus></label>
+                <label class="field">Subject<input ng-model="page.editor.subject" maxlength="100" required></label>
+                <label class="field">Description<textarea ng-model="page.editor.description" maxlength="500" rows="4" required></textarea></label>
+                <div class="dialog-actions">
+                    <button class="button button-secondary" type="button" ng-click="page.closeDialog()" ng-disabled="page.saving">Cancel</button>
+                    <button class="button button-primary" type="submit" ng-disabled="page.saving" ng-bind="page.saving ? 'Saving…' : 'Save material'"></button>
+                </div>
+            </form>
+        </dialog>
+        <dialog class="dialog delete-dialog" shelf-dialog="page.closeDialog()" ng-if="page.deleteTarget" aria-labelledby="delete-title" aria-describedby="delete-description">
+            <h2 id="delete-title">Delete this material?</h2>
+            <p id="delete-description">“<strong ng-bind="page.deleteTarget.title"></strong>” will be removed from the shelf.</p>
+            <p class="feedback error" role="alert" ng-if="page.dialogError" ng-bind="page.dialogError"></p>
+            <div class="dialog-actions">
+                <button class="button button-secondary" type="button" ng-click="page.closeDialog()" ng-disabled="page.saving" autofocus>Cancel</button>
+                <button class="button button-danger" type="button" ng-click="page.remove()" ng-disabled="page.saving"
+                    ng-bind="page.saving ? 'Deleting…' : 'Delete material'"></button>
+            </div>
+        </dialog>
+    </main>
+</body>
+</html>
