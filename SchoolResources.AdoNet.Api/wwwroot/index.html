@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#271938">
-    <title>Study Shelf · School Resources</title>
+    <meta name="theme-color" content="#101018">
+    <title>Study materials</title>
     <link rel="stylesheet" href="styles.css">
     <script defer src="vendor/angular.min.js"></script>
     <script defer src="app.js"></script>
@@ -12,22 +12,13 @@
 <body ng-controller="MaterialsPageController as page">
     <noscript>This app requires JavaScript. Enable it and reload the page.</noscript>
     <p class="startup-message" ng-if="false">
-        Study Shelf couldn’t start. Check that the frontend files, including the vendor folder, are in wwwroot.
+        The page couldn’t start. Check that the frontend files, including the vendor folder, are in wwwroot.
     </p>
-    <header class="site-header" ng-cloak>
-        <div class="shell header-inner">
-            <div class="account-actions" ng-if="page.session.token">
-                <span class="role-label" ng-bind="page.session.role"></span>
-                <button class="button button-quiet" type="button" ng-click="page.logout()" ng-disabled="page.saving">Sign out</button>
-            </div>
-        </div>
-    </header>
-
-    <main class="shell" ng-cloak>
+    <main class="shell" ng-class="{'workspace-shell': page.session.token}" ng-cloak>
         <section class="auth" ng-if="!page.session.token" aria-labelledby="cover-title">
             <div class="cover">
                 <div class="cover-copy">
-                    <h1 id="cover-title">Your study<br><em>shelf.</em></h1>
+                    <h1 id="cover-title">Your study<br><em>space.</em></h1>
                     <p>Class notes and resources,<br> organized by subject.</p>
                 </div>
                 <div class="book-art" aria-hidden="true">
@@ -51,7 +42,7 @@
                         <button type="button" ng-click="page.setMode(true)" ng-disabled="page.authBusy"
                             ng-class="{current: page.registering}" ng-attr-aria-pressed="{{page.registering}}">Create account</button>
                     </div>
-                    <h2 ng-bind="page.registering ? 'Create Account' : 'Welcome back.'"></h2>
+                    <h2 ng-bind="page.registering ? 'Create an account' : 'Welcome back.'"></h2>
                     <p class="auth-caption" ng-bind="page.registering ? 'Choose your account type to get started.' : 'Sign in to open your materials.'"></p>
                     <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
                     <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>
@@ -89,76 +80,133 @@
             </div>
         </section>
 
-        <section class="dashboard" ng-if="page.session.token" aria-labelledby="materials-title">
-            <div class="dashboard-banner">
-                <div>
-                    <h1 id="materials-title">The study <em>shelf.</em></h1>
-                    <p ng-bind="page.canEdit() ? 'Manage the resources your students can access.' : 'Browse class materials shared by your teachers.'"></p>
-                </div>
-                <div class="book-spines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                <button class="button button-blush" type="button" ng-if="page.canEdit()" ng-click="page.openEditor()">
-                    <span aria-hidden="true">+</span> Add material
+        <div class="workspace" ng-if="page.session.token">
+            <aside class="subject-rail" aria-label="Browse by subject">
+                <button type="button" class="rail-button rail-library" ng-click="page.clearFilters()"
+                    ng-class="{selected: !page.subject && !page.query}"
+                    ng-attr-aria-pressed="{{!page.subject && !page.query}}">
+                    <span class="workspace-icon icon-grid" aria-hidden="true"></span>
+                    <span>All materials</span>
                 </button>
-            </div>
-
-            <div class="dashboard-feedback">
-                <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
-                <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>
-            </div>
-
-            <section class="collection" aria-labelledby="collection-title">
-                <div class="collection-head">
-                    <h2 id="collection-title">Materials</h2>
-                    <p class="result-count" role="status" ng-if="!page.loading && !page.loadFailed"
-                        ng-bind="page.visible.length + ' of ' + page.materials.length + ' shown'"></p>
+                <div class="rail-subjects" ng-if="page.subjects.length">
+                    <h2>Subjects</h2>
+                    <button type="button" class="rail-button subject-link" ng-repeat="subject in page.subjects track by subject"
+                        ng-class="{selected: page.subject === subject}" ng-attr-aria-pressed="{{page.subject === subject}}"
+                        ng-click="page.selectSubject(subject)">
+                        <span class="subject-dot" aria-hidden="true"></span>
+                        <span ng-bind="subject"></span>
+                    </button>
                 </div>
+            </aside>
 
-                <div class="filters">
-                    <label class="field search-field">Search
-                        <input type="search" ng-model="page.query" ng-change="page.applyFilters()" placeholder="Search title, subject, or description">
-                    </label>
-                    <div class="field"><label for="subject-filter">Subject</label>
-                        <select id="subject-filter" ng-model="page.subject" ng-options="subject for subject in page.subjects" ng-change="page.applyFilters()">
-                            <option value="">All subjects</option>
-                        </select>
+            <section class="workspace-content" aria-labelledby="materials-title">
+                <div class="workspace-topbar">
+                    <div class="workspace-context" ng-if="page.subject">
+                        <button type="button" class="back-link" ng-click="page.clearFilters()">All materials</button>
+                        <span aria-hidden="true">/</span><span ng-bind="page.subject"></span>
                     </div>
-                    <div class="field"><label for="sort-order">Sort by</label>
-                        <select id="sort-order" ng-model="page.sort" ng-change="page.applyFilters()">
-                            <option value="newest">Newest first</option>
-                            <option value="title">Title A–Z</option>
-                            <option value="subject">Subject A–Z</option>
-                        </select>
+                    <div class="account-actions">
+                        <span class="workspace-role" ng-bind="page.session.role"></span>
+                        <button class="workspace-button sign-out" type="button" ng-click="page.logout()" ng-disabled="page.saving">Sign out</button>
                     </div>
                 </div>
 
-                <div class="state" ng-if="page.loading" role="status"><h3>Loading materials…</h3></div>
-                <div class="state" ng-if="!page.loading && page.loadFailed">
-                    <h3>Couldn’t load materials</h3>
-                    <button class="button button-secondary" type="button" ng-click="page.load()">Try again</button>
-                </div>
-                <div class="state" ng-if="!page.loading && !page.loadFailed && !page.visible.length">
-                    <span class="state-symbol" aria-hidden="true">✧</span>
-                    <h3 ng-bind="page.materials.length ? 'No matching materials' : 'The shelf is empty'"></h3>
-                    <button class="button button-secondary" type="button" ng-if="page.materials.length" ng-click="page.clearFilters()">Clear filters</button>
-                    <button class="button button-primary" type="button" ng-if="!page.materials.length && page.canEdit()" ng-click="page.openEditor()">Add a material</button>
-                    <p ng-if="!page.materials.length && !page.canEdit()">Materials will appear here when a teacher adds them.</p>
-                </div>
-                <div class="materials-grid" ng-if="!page.loadFailed">
-                    <article class="material-card" ng-repeat="item in page.visible track by item.id">
-                        <span class="subject-tag" ng-bind="item.subject"></span>
-                        <h3 ng-bind="item.title"></h3>
-                        <p ng-bind="item.description"></p>
-                        <div class="card-actions" ng-if="page.canEdit()">
-                            <button class="button button-secondary" type="button" ng-click="page.openEditor(item)"
-                                ng-attr-aria-label="{{'Edit ' + item.title}}">Edit</button>
-                            <button class="button button-quiet" type="button" ng-click="page.openDelete(item)"
-                                ng-attr-aria-label="{{'Delete ' + item.title}}">Delete</button>
+                <div class="workspace-hero">
+                    <div class="hero-art" aria-hidden="true">
+                        <div class="hero-core"></div>
+                        <i class="orbit-one"></i><i class="orbit-two"></i><i class="orbit-three"></i>
+                        <span class="pulse pulse-one"></span><span class="pulse pulse-two"></span><span class="pulse pulse-three"></span>
+                    </div>
+                    <div class="hero-content">
+                        <h1 id="materials-title">Study <em>materials</em></h1>
+                        <p ng-bind="page.canEdit() ? 'Organize and update the resources your students can access.' : 'Find notes and resources shared by your teachers.'"></p>
+                        <div class="command-search">
+                            <span class="workspace-icon icon-search" aria-hidden="true"></span>
+                            <label for="materials-search" class="visually-hidden">Search materials</label>
+                            <input id="materials-search" type="search" ng-model="page.query" ng-change="page.applyFilters()"
+                                placeholder="Search materials…" materials-shortcut>
+                            <button type="button" class="workspace-button clear-search" ng-if="page.query"
+                                ng-click="page.clearQuery()" aria-label="Clear search">×</button>
+                            <kbd aria-hidden="true" ng-if="!page.query">Ctrl K</kbd>
                         </div>
-                    </article>
+                    </div>
                 </div>
+
+                <div class="workspace-feedback">
+                    <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
+                    <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>
+                </div>
+
+                <section class="workspace-results" aria-labelledby="results-title">
+                    <div class="results-bar">
+                        <div class="results-heading">
+                            <h2 id="results-title" ng-bind="page.subject || 'All materials'"></h2>
+                            <p class="result-count" role="status" ng-if="!page.loading && !page.loadFailed"
+                                ng-bind="page.visible.length + (page.visible.length === 1 ? ' material' : ' materials')"></p>
+                        </div>
+                        <div class="result-actions">
+                            <div class="workspace-select mobile-subject">
+                                <label for="workspace-subject" class="visually-hidden">Filter by subject</label>
+                                <select id="workspace-subject" ng-model="page.subject" ng-options="subject for subject in page.subjects" ng-change="page.applyFilters()">
+                                    <option value="">All subjects</option>
+                                </select>
+                            </div>
+                            <div class="workspace-select">
+                                <label for="sort-order" class="visually-hidden">Sort materials</label>
+                                <select id="sort-order" ng-model="page.sort" ng-change="page.applyFilters()">
+                                    <option value="newest">Newest first</option>
+                                    <option value="title">Title A–Z</option>
+                                    <option value="subject">Subject A–Z</option>
+                                </select>
+                            </div>
+                            <div class="view-switch" aria-label="Material layout">
+                                <button type="button" class="workspace-button icon-button" ng-class="{selected: !page.listView}"
+                                    ng-attr-aria-pressed="{{!page.listView}}" ng-click="page.listView = false" aria-label="Grid view"
+                                    title="Grid view"><span class="workspace-icon icon-grid" aria-hidden="true"></span></button>
+                                <button type="button" class="workspace-button icon-button" ng-class="{selected: page.listView}"
+                                    ng-attr-aria-pressed="{{page.listView}}" ng-click="page.listView = true" aria-label="List view"
+                                    title="List view"><span class="workspace-icon icon-list" aria-hidden="true"></span></button>
+                            </div>
+                            <button class="workspace-button button-add" type="button" ng-if="page.canEdit()" ng-click="page.openEditor()" ng-disabled="page.saving">
+                                <span aria-hidden="true">+</span> Add material
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="workspace-state" ng-if="page.loading" role="status"><h3>Loading materials…</h3></div>
+                    <div class="workspace-state" ng-if="!page.loading && page.loadFailed">
+                        <h3>Couldn’t load materials</h3>
+                        <button class="workspace-button" type="button" ng-click="page.load()">Try again</button>
+                    </div>
+                    <div class="workspace-state" ng-if="!page.loading && !page.loadFailed && !page.visible.length">
+                        <h3 ng-bind="page.materials.length ? 'No matching materials' : 'No materials yet'"></h3>
+                        <button class="workspace-button" type="button" ng-if="page.materials.length" ng-click="page.clearFilters()">Clear filters</button>
+                        <button class="workspace-button button-add" type="button" ng-if="!page.materials.length && page.canEdit()"
+                            ng-click="page.openEditor()" ng-disabled="page.saving">Add a material</button>
+                        <p ng-if="!page.materials.length && !page.canEdit()">Your teacher’s materials will appear here.</p>
+                    </div>
+                    <div class="workspace-grid" ng-class="{'list-layout': page.listView}" ng-if="!page.loadFailed">
+                        <article class="workspace-card" ng-repeat="item in page.visible track by item.id">
+                            <div class="material-content">
+                                <div class="material-meta">
+                                    <span class="workspace-icon icon-document" aria-hidden="true"></span>
+                                    <span class="material-subject" ng-bind="item.subject"></span>
+                                </div>
+                                <h3 ng-bind="item.title"></h3>
+                                <p ng-bind="item.description"></p>
+                            </div>
+                            <div class="card-actions" ng-if="page.canEdit()">
+                                <button class="workspace-button" type="button" ng-click="page.openEditor(item)" ng-disabled="page.saving"
+                                    ng-attr-aria-label="{{'Edit ' + item.title}}">Edit</button>
+                                <button class="workspace-button card-delete" type="button" ng-click="page.openDelete(item)" ng-disabled="page.saving"
+                                    ng-attr-aria-label="{{'Delete ' + item.title}}">Delete</button>
+                            </div>
+                        </article>
+                    </div>
+                </section>
             </section>
-        </section>
-        <dialog class="dialog" shelf-dialog="page.closeDialog()" ng-if="page.editor" aria-labelledby="editor-title">
+        </div>
+        <dialog class="dialog workspace-dialog" shelf-dialog="page.closeDialog()" ng-if="page.editor" aria-labelledby="editor-title">
             <form ng-submit="page.save()" ng-attr-aria-busy="{{!!page.saving}}">
                 <h2 id="editor-title" ng-bind="page.editor.id ? 'Edit material' : 'Add material'"></h2>
                 <p class="feedback error" role="alert" ng-if="page.dialogError" ng-bind="page.dialogError"></p>
@@ -171,9 +219,9 @@
                 </div>
             </form>
         </dialog>
-        <dialog class="dialog delete-dialog" shelf-dialog="page.closeDialog()" ng-if="page.deleteTarget" aria-labelledby="delete-title" aria-describedby="delete-description">
+        <dialog class="dialog workspace-dialog delete-dialog" shelf-dialog="page.closeDialog()" ng-if="page.deleteTarget" aria-labelledby="delete-title" aria-describedby="delete-description">
             <h2 id="delete-title">Delete this material?</h2>
-            <p id="delete-description">“<strong ng-bind="page.deleteTarget.title"></strong>” will be removed from the shelf.</p>
+            <p id="delete-description">“<strong ng-bind="page.deleteTarget.title"></strong>” will be removed from the materials list.</p>
             <p class="feedback error" role="alert" ng-if="page.dialogError" ng-bind="page.dialogError"></p>
             <div class="dialog-actions">
                 <button class="button button-secondary" type="button" ng-click="page.closeDialog()" ng-disabled="page.saving" autofocus>Cancel</button>

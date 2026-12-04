@@ -18,6 +18,21 @@ angular.module('schoolResources', [])
     .config(['$httpProvider', function ($httpProvider) {
         $httpProvider.interceptors.push('jwtInterceptor');
     }])
+    .directive('materialsShortcut', ['$document', function ($document) {
+        return {
+            link: function (scope, element) {
+                function focusSearch(event) {
+                    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+                    if ($document[0].querySelector('dialog[open]')) return;
+                    event.preventDefault();
+                    element[0].focus();
+                }
+
+                $document.on('keydown', focusSearch);
+                scope.$on('$destroy', () => $document.off('keydown', focusSearch));
+            }
+        };
+    }])
     .directive('shelfDialog', ['$timeout', function ($timeout) {
         return {
             link: function (scope, element, attrs) {
@@ -49,6 +64,7 @@ angular.module('schoolResources', [])
         page.subjects = [];
         page.visible = [];
         page.sort = 'newest';
+        page.listView = false;
         page.canEdit = () => session.role === 'Teacher';
 
         function messageFor(response, fallback) {
@@ -80,6 +96,7 @@ angular.module('schoolResources', [])
             page.subject = null;
             page.query = '';
             page.sort = 'newest';
+            page.listView = false;
             page.editor = null;
             page.deleteTarget = null;
             page.dialogError = '';
@@ -109,6 +126,16 @@ angular.module('schoolResources', [])
             } else {
                 page.visible.sort((left, right) => right.id - left.id);
             }
+        };
+
+        page.selectSubject = function (subject) {
+            page.subject = subject;
+            page.applyFilters();
+        };
+
+        page.clearQuery = function () {
+            page.query = '';
+            page.applyFilters();
         };
 
         page.clearFilters = function () {
@@ -163,7 +190,7 @@ angular.module('schoolResources', [])
                     if (isRegistration) {
                         page.registering = false;
                         page.credentials = { email: input.email, role: 'Student' };
-                        page.notice = 'Account created. Sign in to open your shelf.';
+                        page.notice = 'Account created. Sign in to view your materials.';
                         return;
                     }
                     session.token = response.data.token;
