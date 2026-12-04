@@ -16,7 +16,6 @@
     </p>
     <header class="site-header" ng-cloak>
         <div class="shell header-inner">
-            <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Study Shelf</div>
             <div class="account-actions" ng-if="page.session.token">
                 <span class="role-label" ng-bind="page.session.role"></span>
                 <button class="button button-quiet" type="button" ng-click="page.logout()" ng-disabled="page.saving">Sign out</button>
@@ -52,7 +51,7 @@
                         <button type="button" ng-click="page.setMode(true)" ng-disabled="page.authBusy"
                             ng-class="{current: page.registering}" ng-attr-aria-pressed="{{page.registering}}">Create account</button>
                     </div>
-                    <h2 ng-bind="page.registering ? 'Create an account' : 'Welcome back.'"></h2>
+                    <h2 ng-bind="page.registering ? 'Create Account' : 'Welcome back.'"></h2>
                     <p class="auth-caption" ng-bind="page.registering ? 'Choose your account type to get started.' : 'Sign in to open your materials.'"></p>
                     <p class="feedback success" role="status" ng-if="page.notice" ng-bind="page.notice"></p>
                     <p class="feedback error" role="alert" ng-if="page.error" ng-bind="page.error"></p>

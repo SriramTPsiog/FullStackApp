@@ -45,7 +45,7 @@ h1, h2, h3 { line-height: 1.1; }
 h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 475; letter-spacing: -.045em; }
 .shell { width: min(100% - 2.5rem, 73rem); margin-inline: auto; }
 
-.site-header { border-bottom: 1px solid #e8dfe3; background: var(--paper); }
+.site-header { background: var(--paper); }
 .header-inner, .brand, .account-actions { display: flex; align-items: center; }
 .header-inner { min-height: 4.15rem; justify-content: space-between; gap: .75rem; }
 .brand { gap: .7rem; font-size: 1rem; font-weight: 800; letter-spacing: -.025em; }
